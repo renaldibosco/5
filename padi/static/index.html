@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Padi — study from your own notes</title>
+<style>
+  :root { --bg:#f3f6f4; --card:#ffffff; --ink:#14201b; --muted:#5f6f68; --line:#dbe4df; --accent:#0f766e; --again:#b42318; --hard:#b54708; --good:#0f766e; --easy:#3538cd; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e1513; --card:#17201d; --ink:#e7f0ec; --muted:#9db0a8; --line:#2a3833; --accent:#2dd4bf; --again:#f97066; --hard:#fdb022; --good:#2dd4bf; --easy:#a4bcfd; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display:flex; gap:12px; align-items:center; padding:14px 18px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:22px; letter-spacing:.3px; } header h1 span { color:var(--accent); }
+  header .who { margin-left:auto; display:flex; gap:6px; align-items:center; }
+  main { max-width:920px; margin:0 auto; padding:4px 16px 48px; }
+  button { font:600 15px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; border:0; border-radius:12px; padding:12px 16px; cursor:pointer; background:var(--accent); color:#fff; }
+  button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  button:disabled { opacity:.5; cursor:default; }
+  input, textarea, select { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  textarea { width:100%; resize:vertical; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; }
+  .decks { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:12px; }
+  .deck { text-align:left; background:var(--card); color:var(--ink); border:1px solid var(--line); padding:16px; border-radius:16px; line-height:1.35; }
+  .deck b { display:block; font-size:17px; margin-bottom:4px; } .deck small { color:var(--muted); }
+  .tabs { display:flex; gap:6px; margin:12px 0 14px; overflow-x:auto; }
+  .tabs button { background:transparent; color:var(--muted); border:1px solid transparent; padding:10px 14px; }
+  .tabs button.on { background:var(--card); color:var(--ink); border-color:var(--line); }
+  .flash { min-height:260px; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:28px 22px; cursor:pointer; }
+  .flash .q { font-size:21px; line-height:1.45; max-width:640px; }
+  .flash .a { font-size:19px; line-height:1.5; margin-top:18px; padding-top:18px; border-top:1px dashed var(--line); white-space:pre-line; max-width:640px; color:var(--accent); font-weight:600; }
+  .flash .topic { font-size:12.5px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:14px; }
+  .grades { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; }
+  .grades button { padding:14px 6px; } .grades small { display:block; font-weight:500; opacity:.85; margin-top:4px; font-size:12px; }
+  .g1 { background:var(--again); } .g2 { background:var(--hard); } .g3 { background:var(--good); } .g4 { background:var(--easy); }
+  .muted { color:var(--muted); font-size:14px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .opt { display:block; width:100%; text-align:left; background:var(--card); color:var(--ink); border:1px solid var(--line); margin:8px 0; font-weight:500; padding:14px; }
+  .opt.right { border-color:var(--good); box-shadow:inset 0 0 0 2px var(--good); } .opt.wrong { border-color:var(--again); box-shadow:inset 0 0 0 2px var(--again); }
+  .bar { height:10px; border-radius:6px; background:var(--line); overflow:hidden; } .bar i { display:block; height:100%; background:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:14.5px; } td, th { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12.5px; text-transform:uppercase; }
+  .kind { font-size:11.5px; color:var(--muted); border:1px solid var(--line); border-radius:99px; padding:1px 7px; white-space:nowrap; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:10px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; } .stat b { font-size:24px; display:block; }
+  .week { display:flex; gap:6px; align-items:flex-end; height:80px; } .week div { flex:1; background:var(--accent); opacity:.8; border-radius:6px 6px 0 0; min-height:2px; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--bg); padding:10px 16px; border-radius:10px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.on { opacity:1; }
+  kbd { font:12px ui-monospace, monospace; border:1px solid var(--line); border-radius:5px; padding:1px 5px; }
+</style>
+</head>
+<body>
+<header><h1>Pa<span>di</span></h1><span class="muted">your notes → flashcards, quizzes and a schedule that remembers for you</span>
+  <div class="who"><label class="muted" for="who">Studying as</label><input id="who" placeholder="Your name" style="width:150px"></div></header>
+<main id="app"></main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+let who = ""; try { who = localStorage.getItem("padi-name") || ""; } catch {}
+$("who").value = who;
+$("who").onchange = () => { who = $("who").value.trim(); try { localStorage.setItem("padi-name", who); } catch {} if (state.deck) openDeck(state.deck.id, state.tab); };
+const state = { deck: null, tab: "study" };
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 2400); }
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "content-type": "application/json" }, ...opts });
+  const b = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(b.detail || r.statusText);
+  return b;
+}
+function needName() { if (who) return false; $("who").focus(); toast("Type your name at the top first"); return true; }
+
+async function home() {
+  state.deck = null;
+  const decks = await api("/api/decks");
+  $("app").innerHTML = `
+    <div class="panel"><h2 style="margin-top:0">Make a deck from your notes</h2>
+      <p class="muted" style="margin-top:0">Paste notes in Markdown: headings become topics. It finds definitions (<i>“Osmosis is the movement of…”</i>, <i>“**Ribosome**: the site of…”</i>), key terms in bold, numbers, and lists after a colon.</p>
+      <input id="dname" placeholder="Deck name (optional)" style="width:100%;margin-bottom:8px">
+      <textarea id="notes" rows="9" placeholder="# Biochemistry — Unit 2&#10;&#10;## Enzymes&#10;An enzyme is a biological catalyst that speeds up a reaction without being used up.&#10;- **Active site**: the region of an enzyme where the substrate binds."></textarea>
+      <div class="row" style="margin-top:8px"><button id="prev" class="ghost">Preview cards</button><button id="make">Make the deck</button><button id="sample" class="ghost">Try the sample (Cell Biology)</button></div>
+      <div id="preview"></div></div>
+    <h2>Your decks</h2>
+    <div class="decks">${decks.map((d) => `<button class="deck" data-id="${d.id}"><b>${esc(d.name)}</b><small>${d.cards} cards${d.subject ? " · " + esc(d.subject) : ""}</small></button>`).join("") || `<p class="muted">No decks yet.</p>`}</div>`;
+  $("app").querySelectorAll(".deck").forEach((b) => b.onclick = () => openDeck(b.dataset.id));
+  $("prev").onclick = async () => {
+    try { const r = await api("/api/preview", { method: "POST", body: JSON.stringify({ notes: $("notes").value }) });
+      $("preview").innerHTML = `<p class="muted">${r.cards.length} cards</p><table>${r.cards.slice(0, 40).map((c) => `<tr><td><span class="kind">${c.kind}</span></td><td>${esc(c.front)}</td><td style="white-space:pre-line">${esc(c.back)}</td></tr>`).join("")}</table>`; }
+    catch (e) { toast(e.message); }
+  };
+  $("make").onclick = async () => { try { const r = await api("/api/decks", { method: "POST", body: JSON.stringify({ notes: $("notes").value, name: $("dname").value }) }); toast(`${r.cards} cards made`); openDeck(r.id); } catch (e) { toast(e.message); } };
+  $("sample").onclick = async () => { const r = await api("/api/decks/sample", { method: "POST" }); openDeck(r.id); };
+}
+
+async function openDeck(id, tab = "study") {
+  state.deck = await api(`/api/decks/${id}`); state.tab = tab;
+  $("app").innerHTML = `<div class="row"><button class="ghost" id="back">← Decks</button><h2 style="margin:0 6px">${esc(state.deck.name)}</h2><span class="muted">${state.deck.cards.length} cards</span></div>
+    <div class="tabs">${["study", "quiz", "progress", "cards"].map((t) => `<button data-t="${t}" class="${t === tab ? "on" : ""}">${t[0].toUpperCase() + t.slice(1)}</button>`).join("")}</div><div id="pane"></div>`;
+  $("back").onclick = home;
+  $("app").querySelectorAll(".tabs button").forEach((b) => b.onclick = () => openDeck(id, b.dataset.t));
+  ({ study, quiz, progress, cards })[tab]();
+}
+
+let queue = [], current = null, shown = false;
+async function study() {
+  if (needName()) { $("pane").innerHTML = `<div class="panel muted">Type your name at the top, so your schedule is kept for you.</div>`; return; }
+  const r = await api(`/api/decks/${state.deck.id}/study?learner=${encodeURIComponent(who)}`);
+  queue = [...r.due, ...r.new];
+  $("pane").innerHTML = `<p class="muted" id="counts"></p><div class="panel flash" id="flash" tabindex="0" aria-live="polite"></div>
+    <div class="grades" id="grades" hidden>${[["Again", "see it again soon"], ["Hard", "a little later"], ["Good", "on schedule"], ["Easy", "much later"]].map(([g, s], i) => `<button class="g${i + 1}" data-g="${i + 1}">${g}<small>${s}</small></button>`).join("")}</div>
+    <p class="muted" style="text-align:center">Tap the card or press <kbd>Space</kbd> to see the answer · <kbd>1</kbd>–<kbd>4</kbd> to grade</p>`;
+  $("flash").onclick = flip;
+  $("grades").querySelectorAll("button").forEach((b) => b.onclick = () => grade(+b.dataset.g));
+  next(r);
+}
+function next(r) {
+  current = queue.shift(); shown = false; $("grades").hidden = true;
+  $("counts").textContent = r ? `${r.due_count} due · ${r.new_count} new` : `${queue.length + (current ? 1 : 0)} left in this session`;
+  if (!current) { $("flash").innerHTML = `<div class="q">All done for now 🎉</div><div class="muted" style="margin-top:10px">Come back tomorrow: the cards you found hard will be waiting.</div>`; $("flash").onclick = null; return; }
+  $("flash").innerHTML = `<div class="topic">${esc(current.topic)}</div><div class="q">${esc(current.front)}</div>`;
+  $("flash").focus();
+}
+function flip() { if (!current || shown) return; shown = true; $("flash").insertAdjacentHTML("beforeend", `<div class="a">${esc(current.back)}</div>`); $("grades").hidden = false; }
+async function grade(g) {
+  if (!current || !shown) return;
+  const c = current;
+  try { const r = await api(`/api/decks/${state.deck.id}/review`, { method: "POST", body: JSON.stringify({ learner: who, card: c.id, grade: g }) });
+    if (g === 1) queue.splice(Math.min(3, queue.length), 0, c);  // forgotten: again in a few cards
+    toast(g === 1 ? "Again in a few minutes" : `Next in ${r.interval_days < 1 ? "under a day" : Math.round(r.interval_days) + " day" + (Math.round(r.interval_days) === 1 ? "" : "s")}`);
+  } catch (e) { toast(e.message); }
+  next();
+}
+document.addEventListener("keydown", (e) => {
+  if (state.tab !== "study" || ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
+  if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); }
+  if (["1", "2", "3", "4"].includes(e.key)) grade(+e.key);
+});
+
+async function quiz() {
+  let qs; try { qs = await api(`/api/decks/${state.deck.id}/quiz?n=10`); } catch (e) { $("pane").innerHTML = `<div class="panel muted">${esc(e.message)}</div>`; return; }
+  const answers = []; let i = 0;
+  const show = () => {
+    if (i >= qs.length) return finish();
+    const q = qs[i];
+    $("pane").innerHTML = `<div class="panel"><div class="muted">Question ${i + 1} of ${qs.length} · ${esc(q.topic)}</div>
+      <p style="font-size:19px">${esc(q.question)}</p>${q.options.map((o) => `<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
+    $("pane").querySelectorAll(".opt").forEach((b) => b.onclick = () => { answers.push({ card: q.card, chosen: b.dataset.o }); i++; show(); });
+  };
+  const finish = async () => {
+    if (needName()) return;
+    const r = await api(`/api/decks/${state.deck.id}/quiz`, { method: "POST", body: JSON.stringify({ learner: who, answers }) });
+    $("pane").innerHTML = `<div class="panel"><h2 style="margin-top:0">${r.score} / ${r.total}</h2>
+      ${r.weak_topics.length ? `<p>Go over: <b>${r.weak_topics.map(esc).join(", ")}</b>. The ones you missed are now in your study queue.</p>` : `<p>Every one right.</p>`}
+      <table>${r.detail.map((d) => `<tr><td>${d.correct ? "✅" : "❌"}</td><td><b>${esc(d.answer)}</b>${d.correct ? "" : ` <span class="muted">(you chose ${esc(d.chosen)})</span>`}<div class="muted">${esc(d.meaning)}</div></td></tr>`).join("")}</table>
+      <div class="row" style="margin-top:12px"><button id="again">Another quiz</button></div></div>`;
+    $("again").onclick = quiz;
+  };
+  show();
+}
+
+async function progress() {
+  if (needName()) { $("pane").innerHTML = `<div class="panel muted">Type your name at the top to see your progress.</div>`; return; }
+  const p = await api(`/api/decks/${state.deck.id}/progress?learner=${encodeURIComponent(who)}`);
+  const max = Math.max(1, ...p.forecast);
+  const days = ["Today", "Tomorrow", "+2", "+3", "+4", "+5", "+6"];
+  $("pane").innerHTML = `<div class="stats">
+      <div class="stat"><b>${p.known}/${p.cards}</b><span class="muted">cards learnt</span></div>
+      <div class="stat"><b>${p.mature}</b><span class="muted">known for 3+ weeks</span></div>
+      <div class="stat"><b>${p.streak} 🔥</b><span class="muted">day streak</span></div>
+      <div class="stat"><b>${p.reviews_today}</b><span class="muted">reviews today</span></div></div>
+    <div class="panel" style="margin-top:14px"><h3 style="margin-top:0">Topics, weakest first</h3><table>${p.topics.map((t) => `<tr><td>${esc(t.topic)}<div class="muted">${t.seen}/${t.cards} seen${t.lapses ? ` · forgotten ${t.lapses}×` : ""}</div></td><td style="width:45%"><div class="bar"><i style="width:${Math.round(t.strength * 100)}%"></i></div></td><td style="white-space:nowrap">${Math.round(t.strength * 100)} %</td></tr>`).join("")}</table></div>
+    <div class="panel"><h3 style="margin-top:0">Coming up this week</h3><div class="week">${p.forecast.map((n) => `<div style="height:${Math.round(70 * n / max) + 2}px" title="${n}"></div>`).join("")}</div>
+      <div class="row" style="justify-content:space-between">${days.map((d, i) => `<span class="muted" style="flex:1;text-align:center">${d}<br><b>${p.forecast[i]}</b></span>`).join("")}</div></div>
+    ${p.quizzes.length ? `<div class="panel"><h3 style="margin-top:0">Recent quizzes</h3>${p.quizzes.map((q) => `<div>${new Date(q.at * 1000).toLocaleDateString()} — <b>${q.score}/${q.total}</b></div>`).join("")}</div>` : ""}`;
+}
+
+async function cards() {
+  const d = state.deck;
+  $("pane").innerHTML = `<div class="row" style="margin-bottom:10px"><a href="/api/decks/${d.id}/export.tsv"><button class="ghost">Export for Anki (.tsv)</button></a><button class="ghost" id="del">Delete deck</button></div>
+    <div class="panel"><table><tr><th></th><th>Question</th><th>Answer</th><th></th></tr>${d.cards.map((c) => `<tr data-id="${c.id}"><td><span class="kind">${c.kind}</span></td><td contenteditable="true" class="f">${esc(c.front)}</td><td contenteditable="true" class="b" style="white-space:pre-line">${esc(c.back)}</td><td><button class="ghost x" aria-label="Delete card">✕</button></td></tr>`).join("")}</table>
+    <p class="muted">Click a question or answer to correct it; it saves when you click away.</p></div>`;
+  $("del").onclick = async () => { if (!confirm("Delete this deck and everyone's progress on it? This cannot be undone.")) return; await api(`/api/decks/${d.id}`, { method: "DELETE" }); home(); };
+  $("pane").querySelectorAll("tr[data-id]").forEach((tr) => {
+    const orig = () => tr.querySelector(".f").innerText + "\u0000" + tr.querySelector(".b").innerText;
+    let was = orig();
+    const save = async () => { if (orig() === was) return; was = orig(); try { await api(`/api/decks/${d.id}/cards/${tr.dataset.id}`, { method: "PUT", body: JSON.stringify({ front: tr.querySelector(".f").innerText, back: tr.querySelector(".b").innerText }) }); toast("Saved"); } catch (e) { toast(e.message); } };
+    tr.querySelector(".f").onblur = save; tr.querySelector(".b").onblur = save;
+    tr.querySelector(".x").onclick = async () => { await api(`/api/decks/${d.id}/cards/${tr.dataset.id}`, { method: "DELETE" }); tr.remove(); };
+  });
+}
+home();
+</script>
+</body>
+</html>
